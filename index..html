@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三种经典排序算法：冒泡 · 选择 · 快速</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', 'Roboto', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: #f5f9fc; color: #1e2b3c; line-height: 1.6; padding: 20px;
+    }
+    .app {
+      max-width: 1200px; margin: 0 auto; background: white;
+      border-radius: 28px; box-shadow: 0 20px 40px rgba(0,20,30,0.08);
+      overflow: hidden; padding: 30px 30px 40px;
+    }
+    h1 {
+      font-size: 2.2rem; font-weight: 600; color: #0b2b3d;
+      letter-spacing: -0.02em; margin-bottom: 0.2rem;
+      display: flex; align-items: center; gap: 10px;
+    }
+    h1 span {
+      background: #e3f0f7; font-size: 1rem; font-weight: 400;
+      padding: 4px 12px; border-radius: 30px; color: #2c6b8f;
+    }
+    .subhead {
+      color: #4c6b7e; margin-bottom: 30px; font-size: 1.1rem;
+      border-left: 4px solid #3b8db3; padding-left: 18px;
+    }
+
+    /* 标签切换 */
+    .screen-nav {
+      display: flex; gap: 12px; margin-bottom: 30px;
+      border-bottom: 1px solid #d9e4ec; padding-bottom: 12px;
+    }
+    .screen-btn {
+      background: none; border: none; padding: 10px 24px;
+      font-size: 1.1rem; font-weight: 500; border-radius: 40px;
+      color: #4e6b7c; cursor: pointer; transition: all 0.2s;
+      font-family: inherit;
+    }
+    .screen-btn:hover { background: #e8f0f6; color: #1e4a64; }
+    .screen-btn.active {
+      background: #0f4b6b; color: white;
+      box-shadow: 0 8px 14px rgba(15,75,107,0.2);
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* 第一屏卡片 */
+    .card-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px; margin-bottom: 24px;
+    }
+    .algo-card {
+      background: #ffffff; border-radius: 20px; padding: 22px 20px;
+      box-shadow: 0 6px 16px rgba(0,30,50,0.05);
+      border: 1px solid #e2edf5;
+      display: flex; flex-direction: column;
+    }
+    .algo-card h2 {
+      font-size: 1.6rem; font-weight: 600; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .algo-card h2 .badge {
+      font-size: 0.8rem; background: #d9eaf3;
+      padding: 3px 12px; border-radius: 30px; color: #135a7a; font-weight: 400;
+    }
+    .algo-desc { color: #2f4a5e; margin-bottom: 14px; font-size: 0.98rem; }
+    .pseudo {
+      background: #f1f7fb; padding: 14px 16px; border-radius: 14px;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 0.9rem; white-space: pre-wrap; word-break: break-word;
+      color: #1a394b; border-left: 4px solid #3b8db3;
+      margin-top: 8px; margin-bottom: 12px;
+    }
+    .pitfall {
+      margin-top: auto; background: #fff7e6;
+      border-left: 5px solid #f5a623; border-radius: 0 14px 14px 0;
+      padding: 14px 16px; font-size: 0.92rem; color: #6b4c1a; line-height: 1.55;
+    }
+    .pitfall::before {
+      content: "⚠️ 易错点："; font-weight: 700; color: #b5651d; margin-right: 4px;
+    }
+
+    /* 第二屏 */
+    .viz-controls {
+      display: flex; flex-wrap: wrap; align-items: center;
+      gap: 14px; margin-bottom: 28px; background: #f1f7fb;
+      padding: 16px 20px; border-radius: 30px;
+    }
+    .viz-controls input {
+      padding: 10px 16px; border: 1px solid #bfd7e6;
+      border-radius: 40px; font-size: 1rem; width: 220px;
+      background: white; outline: none;
+    }
+    .btn {
+      background: white; border: 1px solid #c2d7e5;
+      padding: 9px 22px; border-radius: 40px; font-size: 0.98rem;
+      font-weight: 500; color: #1c4e68; cursor: pointer;
+      transition: all 0.15s; font-family: inherit;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: #e3f0f7; border-color: #7fb1cc; }
+    .btn-primary { background: #0f4b6b; border-color: #0f4b6b; color: white; }
+    .btn-primary:hover { background: #1a6287; border-color: #1a6287; }
+    .btn:disabled { opacity: 0.45; pointer-events: none; }
+    .algo-selector { display: flex; gap: 8px; margin-left: auto; }
+    .algo-chip {
+      background: white; border: 1px solid #c2d7e5;
+      border-radius: 40px; padding: 8px 20px; font-size: 0.95rem;
+      cursor: pointer; font-weight: 500; color: #2c5a74;
+    }
+    .algo-chip.active { background: #0f4b6b; color: white; border-color: #0f4b6b; }
+    .bars-container {
+      background: #ffffff; border-radius: 24px; padding: 28px 16px 16px;
+      border: 1px solid #e2edf5; margin-bottom: 24px;
+      min-height: 240px; display: flex; align-items: flex-end; justify-content: center;
+    }
+    .bars {
+      display: flex; align-items: flex-end; justify-content: center;
+      gap: 10px; height: 200px; width: 100%; padding: 0 10px;
+    }
+    .bar-wrapper {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: flex-end; height: 100%; flex: 1 1 0; min-width: 30px;
+    }
+    .bar {
+      width: 100%; background: #b3d5e8; border-radius: 8px 8px 4px 4px;
+      transition: height 0.25s ease, background 0.15s; min-height: 6px;
+    }
+    .bar-value {
+      font-size: 0.8rem; font-weight: 500; color: #1e4a64; margin-top: 6px;
+    }
+    .bar.compare { background: #f5b042; box-shadow: 0 0 0 2px #ffd966; }
+    .bar.swap { background: #4caf50; box-shadow: 0 0 0 2px #a5d6a7; }
+    .bar.sorted { background: #5fa87f; }
+    .bar.pivot { background: #b468c7; }
+    .bar.done { background: #9e9e9e; box-shadow: 0 0 0 2px #c0c0c0; }
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+    }
+    .step-info {
+      font-size: 1rem; background: #e8f0f6; padding: 8px 22px;
+      border-radius: 40px; color: #10455f; font-weight: 500;
+    }
+    .step-counter {
+      font-size: 0.95rem; background: #d9eaf3; padding: 6px 16px;
+      border-radius: 40px; color: #135a7a; font-weight: 500;
+    }
+    .exec-counter {
+      font-size: 0.95rem; background: #e6f4ea; padding: 6px 16px;
+      border-radius: 40px; color: #1e6b3b; font-weight: 500;
+    }
+    .action-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    /* 第三屏 */
+    .comparison-table {
+      width: 100%; border-collapse: collapse; background: white;
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0,30,50,0.06);
+      font-size: 1rem; margin-top: 16px;
+    }
+    .comparison-table th {
+      background: #0f4b6b; color: white; font-weight: 500;
+      padding: 16px 12px; text-align: center;
+    }
+    .comparison-table td {
+      padding: 14px 12px; text-align: center;
+      border-bottom: 1px solid #d9e4ec;
+    }
+    .comparison-table tr:last-child td { border-bottom: none; }
+    .comparison-table tr:nth-child(even) { background: #f8fbfd; }
+    .comparison-table td:first-child {
+      font-weight: 600; color: #0f4b6b; text-align: left; padding-left: 24px;
+    }
+    .badge-stable {
+      background: #dff0d8; color: #2d6a4f;
+      padding: 2px 12px; border-radius: 30px; font-size: 0.9rem;
+    }
+    .badge-unstable {
+      background: #fdebd0; color: #a55a2b;
+      padding: 2px 12px; border-radius: 30px; font-size: 0.9rem;
+    }
+    .counterexample-box {
+      margin-top: 32px; background: #fef9e7; border-radius: 20px;
+      padding: 22px 24px; border-left: 6px solid #e67e22;
+    }
+    .counterexample-box h3 {
+      font-size: 1.35rem; font-weight: 600; color: #b85e1a;
+      margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .counterexample-box p { color: #4a3a2a; margin-bottom: 12px; font-size: 1rem; }
+    .counterexample-steps {
+      background: white; border-radius: 16px; padding: 16px 20px;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 0.95rem; color: #1e2b3c;
+      border: 1px solid #f0dcc0; line-height: 1.7;
+    }
+    .counterexample-steps strong { color: #b85e1a; }
+    .counterexample-steps .note {
+      background: #fdebd0; padding: 2px 8px; border-radius: 6px;
+      font-family: 'Segoe UI', sans-serif; color: #7a4a1a; font-size: 0.9rem;
+    }
+    .footnote {
+      margin-top: 24px; font-size: 0.9rem; color: #5a7a8c;
+      border-top: 1px dashed #cbdae5; padding-top: 18px; text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>📊 三种经典排序算法 <span>冒泡 · 选择 · 快速</span></h1>
+  <div class="subhead">交互式教学演示 · 数据结构课程</div>
+
+  <!-- 标签导航 -->
+  <div class="screen-nav">
+    <button class="screen-btn active" data-screen="0">📖 原理与伪代码</button>
+    <button class="screen-btn" data-screen="1">🎬 可视化演示</button>
+    <button class="screen-btn" data-screen="2">📋 对比分析</button>
+  </div>
+
+  <!-- ===== 第一屏 ===== -->
+  <div id="screen-0" class="screen active">
+    <div class="card-grid">
+      <div class="algo-card">
+        <h2>冒泡排序 <span class="badge">Bubble Sort</span></h2>
+        <div class="algo-desc">重复地遍历数组，比较相邻元素，如果顺序错误就交换。每一轮将最大元素“浮”到末尾。</div>
+        <div class="pseudo">
+          <strong>伪代码：</strong><br>
+          for i = 0 to n-2 do<br>
+          &nbsp;&nbsp;for j = 0 to n-2-i do<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;if A[j] &gt; A[j+1] then<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;swap A[j], A[j+1]
+        </div>
+        <div class="pitfall">内层循环上界是 <strong>n-2-i</strong>，若误写为 n-1-i 会导致越界访问 A[j+1]；另外，若某轮没有发生交换，可以提前终止（优化），但基础版本容易忽略这个优化。</div>
+      </div>
+      <div class="algo-card">
+        <h2>选择排序 <span class="badge">Selection Sort</span></h2>
+        <div class="algo-desc">每一轮从未排序区间中选出最小（或最大）元素，放到已排序区间的末尾。</div>
+        <div class="pseudo">
+          <strong>伪代码：</strong><br>
+          for i = 0 to n-2 do<br>
+          &nbsp;&nbsp;min_idx = i<br>
+          &nbsp;&nbsp;for j = i+1 to n-1 do<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;if A[j] &lt; A[min_idx] then<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;min_idx = j<br>
+          &nbsp;&nbsp;swap A[i], A[min_idx]
+        </div>
+        <div class="pitfall">内层循环必须从 <strong>i+1</strong> 开始，若从 i 开始会导致自己与自己比较；交换应发生在内层循环结束后，若在内层循环中直接交换会破坏“选择最小”的语义。</div>
+      </div>
+      <div class="algo-card">
+        <h2>快速排序 <span class="badge">Quick Sort</span></h2>
+        <div class="algo-desc">选取一个基准值（pivot），将数组分成小于基准和大于基准的两部分，递归排序。</div>
+        <div class="pseudo">
+          <strong>伪代码：</strong><br>
+          quickSort(A, lo, hi):<br>
+          &nbsp;&nbsp;if lo &lt; hi then<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;p = partition(A, lo, hi) &nbsp; // p 是 pivot 最终位置的下标<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;quickSort(A, lo, p-1) &nbsp;&nbsp;&nbsp;// 递归左子区间 [lo, p-1]<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;quickSort(A, p+1, hi) &nbsp;&nbsp;&nbsp;// 递归右子区间 [p+1, hi]
+        </div>
+        <div class="pitfall">递归终止条件 <strong>lo &lt; hi</strong> 不能漏写，否则会无限递归；partition 返回 pivot 下标 p 后，递归区间必须是 <strong>[lo, p-1]</strong> 和 <strong>[p+1, hi]</strong>，若写成 p 或搞错边界会导致死循环或遗漏元素。另外，若 pivot 固定选末尾元素，对已有序数组每次 partition 只能减少一个元素，递归深度为 n，时间复杂度退化为 <strong>O(n²)</strong>，空间复杂度也随之退化为 <strong>O(n)</strong>（递归栈深度）。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 第二屏 ===== -->
+  <div id="screen-1" class="screen">
+    <div class="viz-controls">
+      <input type="text" id="arrayInput" placeholder="输入数字，用逗号分隔" value="5, 2, 9, 1, 7, 3">
+      <button class="btn" id="randomBtn">🎲 随机生成</button>
+      <button class="btn" id="resetBtn">↺ 重置</button>
+      <div class="algo-selector">
+        <button class="algo-chip active" data-algo="bubble">冒泡</button>
+        <button class="algo-chip" data-algo="selection">选择</button>
+        <button class="algo-chip" data-algo="quick">快速</button>
+      </div>
+    </div>
+    <div class="bars-container">
+      <div class="bars" id="barsContainer"></div>
+    </div>
+    <div class="status-bar">
+      <div class="step-info" id="stepInfo">当前步骤：等待开始</div>
+      <div class="step-counter" id="stepCounter">第 0 步 / 共 0 步</div>
+      <div class="exec-counter" id="execCounter">已执行步数：0</div>
+      <div class="action-buttons">
+        <button class="btn btn-primary" id="startBtn">▶ 开始排序</button>
+        <button class="btn" id="nextStepBtn" disabled>⏩ 单步执行</button>
+        <button class="btn" id="autoBtn" disabled>⏯ 自动播放</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 第三屏 ===== -->
+  <div id="screen-2" class="screen">
+    <table class="comparison-table">
+      <thead>
+        <tr>
+          <th>算法</th>
+          <th>平均时间复杂度</th>
+          <th>最坏时间复杂度</th>
+          <th>空间复杂度</th>
+          <th>稳定性</th>
+          <th>是否原地</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>冒泡排序</td>
+          <td>O(n²)</td>
+          <td>O(n²)</td>
+          <td>O(1)</td>
+          <td><span class="badge-stable">稳定</span></td>
+          <td>是</td>
+        </tr>
+        <tr>
+          <td>选择排序</td>
+          <td>O(n²)</td>
+          <td>O(n²)</td>
+          <td>O(1)</td>
+          <td><span class="badge-unstable">不稳定</span></td>
+          <td>是</td>
+        </tr>
+        <tr>
+          <td>快速排序</td>
+          <td>O(n log n)</td>
+          <td>O(n²)</td>
+          <td>O(log n)（最坏 O(n)）</td>
+          <td><span class="badge-unstable">不稳定</span></td>
+          <td>是（递归栈）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="counterexample-box">
+      <h3>🔍 为什么选择排序不稳定？—— 具体反例</h3>
+      <p>考虑数组 <strong>[5a, 5b, 2]</strong>，其中 5a 和 5b 值相等（都为 5），但 5a 出现在 5b 之前（用下标区分）。选择排序每轮选出最小元素并交换到前面：</p>
+      <div class="counterexample-steps">
+        <strong>初始：</strong> [5a, 5b, 2]<br>
+        <strong>第 1 轮：</strong> 扫描找到最小值 2（下标 2），与下标 0 的 5a 交换<br>
+        &nbsp;&nbsp;→ 交换后：<strong>[2, 5b, 5a]</strong><br>
+        <span class="note">此时 5b 跑到了 5a 的前面，相等元素的相对顺序被破坏！</span><br>
+        <strong>第 2 轮：</strong> 剩余部分 [5b, 5a] 已有序（5b ≤ 5a，但顺序已颠倒）<br>
+        <strong>最终：</strong> [2, 5b, 5a] —— 不稳定
+      </div>
+      <p style="margin-top: 14px; font-size: 0.95rem; color: #6b4c1a;">
+        💡 关键点：选择排序的交换是“长距离”交换，可能把某个元素直接甩到另一个相等元素的后面，从而破坏稳定性。相比之下，冒泡排序只交换相邻元素，相等元素不会“越过”对方，因此是稳定的。
+      </p>
+    </div>
+
+    <div class="footnote">注：稳定性指相等元素相对顺序保持不变；原地指不额外申请与规模相关的存储空间。快速排序空间复杂度取决于递归深度：平均 O(log n)，最坏（如已有序数组且 pivot 固定选末尾）退化为 O(n)。</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ===== 1. 标签切换 =====
+  var screens = [
+    document.getElementById('screen-0'),
+    document.getElementById('screen-1'),
+    document.getElementById('screen-2')
+  ];
+  var navBtns = document.querySelectorAll('.screen-btn');
+
+  function showScreen(index) {
+    screens.forEach(function(s, i) {
+      s.classList.toggle('active', i === index);
+    });
+    navBtns.forEach(function(btn, i) {
+      btn.classList.toggle('active', i === index);
+    });
+  }
+
+  navBtns.forEach(function(btn, i) {
+    btn.addEventListener('click', function() {
+      showScreen(i);
+    });
+  });
+
+  // ===== 2. 可视化数据与状态 =====
+  var originalArray = [5, 2, 9, 1, 7, 3];
+  var array = originalArray.slice();
+  var currentAlgo = 'bubble';
+
+  var steps = [];
+  var stepIndex = 0;
+  var isAnimating = false;
+  var animationTimer = null;
+  var allDone = false;
+
+  var highlightCompare = [];
+  var highlightSwap = [];
+  var highlightPivot = [];
+  var sortedIndices = [];
+
+  var barsContainer = document.getElementById('barsContainer');
+  var stepInfo = document.getElementById('stepInfo');
+  var stepCounter = document.getElementById('stepCounter');
+  var execCounter = document.getElementById('execCounter');
+  var arrayInput = document.getElementById('arrayInput');
+  var startBtn = document.getElementById('startBtn');
+  var nextStepBtn = document.getElementById('nextStepBtn');
+  var autoBtn = document.getElementById('autoBtn');
+  var resetBtn = document.getElementById('resetBtn');
+  var randomBtn = document.getElementById('randomBtn');
+  var algoChips = document.querySelectorAll('.algo-chip');
+
+  // ===== 3. 工具函数 =====
+  function parseInputArray() {
+    var str = arrayInput.value.trim();
+    if (!str) return [5, 2, 9, 1, 7, 3];
+    var parts = str.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return s !== ''; });
+    var nums = parts.map(function(p) { return Number(p); }).filter(function(n) { return !isNaN(n); });
+    if (nums.length === 0) return [5, 2, 9, 1, 7, 3];
+    if (nums.length > 12) return nums.slice(0, 12);
+    if (nums.length < 3) {
+      while (nums.length < 3) nums.push(Math.floor(Math.random() * 20) + 1);
+    }
+    return nums;
+  }
+
+  function updateStepCounter() {
+    stepCounter.textContent = '第 ' + stepIndex + ' 步 / 共 ' + steps.length + ' 步';
+  }
+
+  function updateExecCounter() {
+    execCounter.textContent = '已执行步数：' + stepIndex;
+  }
+
+  function resetArray(newArray) {
+    if (newArray) {
+      array = newArray.slice();
+      originalArray = newArray.slice();
+    } else {
+      array = originalArray.slice();
+    }
+    highlightCompare = [];
+    highlightSwap = [];
+    highlightPivot = [];
+    sortedIndices = [];
+    steps = [];
+    stepIndex = 0;
+    isAnimating = false;
+    allDone = false;
+    if (animationTimer) { clearTimeout(animationTimer); animationTimer = null; }
+    updateButtons();
+    renderBars();
+    updateStepCounter();
+    updateExecCounter();
+    stepInfo.textContent = '当前步骤：等待开始';
+    nextStepBtn.disabled = true;
+    autoBtn.disabled = true;
+    startBtn.disabled = false;
+  }
+
+  function renderBars() {
+    var maxVal = Math.max.apply(null, array.concat([1]));
+    var html = '';
+    array.forEach(function(val, idx) {
+      var heightPercent = (val / maxVal) * 100;
+      var barClass = 'bar';
+      if (allDone) {
+        barClass += ' done';
+      } else {
+        if (highlightSwap.indexOf(idx) !== -1) barClass += ' swap';
+        else if (highlightCompare.indexOf(idx) !== -1) barClass += ' compare';
+        else if (highlightPivot.indexOf(idx) !== -1) barClass += ' pivot';
+        else if (sortedIndices.indexOf(idx) !== -1) barClass += ' sorted';
+      }
+
+      html += '<div class="bar-wrapper">' +
+        '<div class="' + barClass + '" style="height: ' + heightPercent + '%;"></div>' +
+        '<div class="bar-value">' + val + '</div>' +
+        '</div>';
+    });
+    barsContainer.innerHTML = html;
+  }
+
+  function updateButtons() {
+    var hasSteps = steps.length > 0 && stepIndex < steps.length;
+    var finished = stepIndex >= steps.length && steps.length > 0;
+    startBtn.disabled = steps.length > 0 && !finished;
+    nextStepBtn.disabled = !hasSteps || isAnimating;
+    autoBtn.disabled = !hasSteps || isAnimating;
+    if (finished) {
+      nextStepBtn.disabled = true;
+      autoBtn.disabled = true;
+      startBtn.disabled = false;
+    }
+  }
+
+  function clearHighlights() {
+    highlightCompare = [];
+    highlightSwap = [];
+    highlightPivot = [];
+  }
+
+  function executeNextStep() {
+    if (stepIndex >= steps.length) {
+      clearHighlights();
+      sortedIndices = array.map(function(_, idx) { return idx; });
+      allDone = true;
+      renderBars();
+      stepInfo.textContent = '✅ 排序完成！';
+      updateStepCounter();
+      updateExecCounter();
+      nextStepBtn.disabled = true;
+      autoBtn.disabled = true;
+      startBtn.disabled = false;
+      return false;
+    }
+
+    var step = steps[stepIndex];
+    if (step.type === 'compare') {
+      highlightCompare = step.indices;
+      highlightSwap = [];
+      highlightPivot = [];
+      stepInfo.textContent = '🔍 比较索引 ' + step.indices.join(' 和 ') + ' 的值';
+    } else if (step.type === 'swap') {
+      var i = step.indices[0], j = step.indices[1];
+      var tmp = array[i]; array[i] = array[j]; array[j] = tmp;
+      highlightSwap = [i, j];
+      highlightCompare = [];
+      highlightPivot = [];
+      stepInfo.textContent = '🔄 交换索引 ' + i + ' 和 ' + j;
+    } else if (step.type === 'select') {
+      highlightCompare = [];
+      highlightSwap = [];
+      highlightPivot = [];
+      stepInfo.textContent = '📌 选中索引 ' + step.indices[0] + ' 作为当前最小';
+    } else if (step.type === 'pivot') {
+      highlightPivot = step.indices;
+      highlightCompare = [];
+      highlightSwap = [];
+      stepInfo.textContent = '⚡ 选取基准索引 ' + step.indices[0];
+    } else if (step.type === 'sorted') {
+      step.indices.forEach(function(idx) {
+        if (sortedIndices.indexOf(idx) === -1) sortedIndices.push(idx);
+      });
+      highlightCompare = [];
+      highlightSwap = [];
+      highlightPivot = [];
+      stepInfo.textContent = '✅ 索引 ' + step.indices.join(', ') + ' 已就位';
+    }
+
+    stepIndex++;
+    renderBars();
+    updateStepCounter();
+    updateExecCounter();
+    updateButtons();
+
+    if (stepIndex >= steps.length) {
+      clearHighlights();
+      sortedIndices = array.map(function(_, idx) { return idx; });
+      allDone = true;
+      renderBars();
+      stepInfo.textContent = '✅ 排序完成！';
+      updateStepCounter();
+      updateExecCounter();
+      updateButtons();
+      return false;
+    }
+    return true;
+  }
+
+  // ===== 4. 步骤生成 =====
+  function generateBubbleSteps(arr) {
+    var a = arr.slice();
+    var n = a.length;
+    var st = [];
+    for (var i = 0; i < n - 1; i++) {
+      for (var j = 0; j < n - 1 - i; j++) {
+        st.push({ type: 'compare', indices: [j, j + 1] });
+        if (a[j] > a[j + 1]) {
+          st.push({ type: 'swap', indices: [j, j + 1] });
+          var t = a[j]; a[j] = a[j + 1]; a[j + 1] = t;
+        }
+      }
+      st.push({ type: 'sorted', indices: [n - 1 - i] });
+    }
+    st.push({ type: 'sorted', indices: [0] });
+    return st;
+  }
+
+  function generateSelectionSteps(arr) {
+    var a = arr.slice();
+    var n = a.length;
+    var st = [];
+    for (var i = 0; i < n - 1; i++) {
+      var minIdx = i;
+      st.push({ type: 'select', indices: [minIdx] });
+      for (var j = i + 1; j < n; j++) {
+        st.push({ type: 'compare', indices: [j, minIdx] });
+        if (a[j] < a[minIdx]) {
+          minIdx = j;
+          st.push({ type: 'select', indices: [minIdx] });
+        }
+      }
+      if (minIdx !== i) {
+        st.push({ type: 'swap', indices: [i, minIdx] });
+        var t = a[i]; a[i] = a[minIdx]; a[minIdx] = t;
+      }
+      st.push({ type: 'sorted', indices: [i] });
+    }
+    st.push({ type: 'sorted', indices: [n - 1] });
+    return st;
+  }
+
+  function generateQuickSteps(arr) {
+    var a = arr.slice();
+    var st = [];
+    function quickSort(lo, hi) {
+      if (lo >= hi) {
+        if (lo === hi) st.push({ type: 'sorted', indices: [lo] });
+        return;
+      }
+      var pivotIdx = Math.floor((lo + hi) / 2);
+      var pivotVal = a[pivotIdx];
+      st.push({ type: 'pivot', indices: [pivotIdx] });
+
+      var i = lo, j = hi;
+      while (i <= j) {
+        while (i <= j && a[i] < pivotVal) {
+          st.push({ type: 'compare', indices: [i, pivotIdx] });
+          i++;
+        }
+        while (i <= j && a[j] > pivotVal) {
+          st.push({ type: 'compare', indices: [j, pivotIdx] });
+          j--;
+        }
+        if (i <= j) {
+          if (i !== j) {
+            st.push({ type: 'swap', indices: [i, j] });
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+          i++;
+          j--;
+        }
+      }
+      quickSort(lo, j);
+      quickSort(i, hi);
+    }
+    quickSort(0, a.length - 1);
+    for (var i = 0; i < a.length; i++) {
+      var found = false;
+      for (var k = 0; k < st.length; k++) {
+        if (st[k].type === 'sorted' && st[k].indices.indexOf(i) !== -1) { found = true; break; }
+      }
+      if (!found) st.push({ type: 'sorted', indices: [i] });
+    }
+    return st;
+  }
+
+  function generateStepsForAlgo(algo, arr) {
+    if (algo === 'bubble') return generateBubbleSteps(arr);
+    if (algo === 'selection') return generateSelectionSteps(arr);
+    if (algo === 'quick') return generateQuickSteps(arr);
+    return [];
+  }
+
+  function startSort() {
+    if (isAnimating) {
+      isAnimating = false;
+      if (animationTimer) { clearTimeout(animationTimer); animationTimer = null; }
+    }
+    array = originalArray.slice();
+    clearHighlights();
+    sortedIndices = [];
+    allDone = false;
+    steps = generateStepsForAlgo(currentAlgo, array);
+    stepIndex = 0;
+    renderBars();
+    updateStepCounter();
+    updateExecCounter();
+    updateButtons();
+    stepInfo.textContent = '已生成步骤，点击“单步执行”或“自动播放”';
+    nextStepBtn.disabled = false;
+    autoBtn.disabled = false;
+  }
+
+  function resetToOriginal() {
+    if (isAnimating) {
+      isAnimating = false;
+      if (animationTimer) { clearTimeout(animationTimer); animationTimer = null; }
+    }
+    array = originalArray.slice();
+    steps = [];
+    stepIndex = 0;
+    clearHighlights();
+    sortedIndices = [];
+    allDone = false;
+    renderBars();
+    updateStepCounter();
+    updateExecCounter();
+    stepInfo.textContent = '当前步骤：等待开始';
+    updateButtons();
+    startBtn.disabled = false;
+    nextStepBtn.disabled = true;
+    autoBtn.disabled = true;
+  }
+
+  function autoPlay() {
+    if (isAnimating) return;
+    if (stepIndex >= steps.length) return;
+    isAnimating = true;
+    updateButtons();
+
+    function tick() {
+      if (!isAnimating) return;
+      var hasMore = executeNextStep();
+      if (hasMore) {
+        animationTimer = setTimeout(tick, 700);
+      } else {
+        isAnimating = false;
+        updateButtons();
+      }
+    }
+    tick();
+  }
+
+  // ===== 5. 事件绑定 =====
+  algoChips.forEach(function(chip) {
+    chip.addEventListener('click', function() {
+      algoChips.forEach(function(c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      currentAlgo = chip.dataset.algo;
+      resetToOriginal();
+    });
+  });
+
+  randomBtn.addEventListener('click', function() {
+    var len = Math.floor(Math.random() * 6) + 5;
+    var newArr = [];
+    for (var i = 0; i < len; i++) {
+      newArr.push(Math.floor(Math.random() * 30) + 1);
+    }
+    arrayInput.value = newArr.join(', ');
+    resetArray(newArr);
+  });
+
+  resetBtn.addEventListener('click', function() {
+    resetToOriginal();
+  });
+
+  startBtn.addEventListener('click', function() {
+    var newArr = parseInputArray();
+    if (newArr.join(',') !== originalArray.join(',')) {
+      arrayInput.value = newArr.join(', ');
+      resetArray(newArr);
+    }
+    startSort();
+  });
+
+  nextStepBtn.addEventListener('click', function() {
+    if (isAnimating) return;
+    executeNextStep();
+  });
+
+  autoBtn.addEventListener('click', function() {
+    if (isAnimating) {
+      isAnimating = false;
+      if (animationTimer) {
+        clearTimeout(animationTimer);
+        animationTimer = null;
+      }
+      updateButtons();
+    } else {
+      autoPlay();
+    }
+  });
+
+  // 初始化
+  function init() {
+    arrayInput.value = originalArray.join(', ');
+    resetArray(originalArray);
+  }
+  init();
+})();
+</script>
+</body>
+</html>
